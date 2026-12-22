@@ -102,13 +102,30 @@ To make use of the generated file, there are a number of options:
 
 * It can be uploaded from your filesystem to an online editor/viewer such as
   http://editor.swagger.io/
-* You can run a local HTTP server by running
-  ``./scripts/swagger-http-server.py``, and then view the documentation via an
-  online viewer; for example, at
-  http://petstore.swagger.io/?url=http://localhost:8000/api-docs.json
-* You can host the swagger UI yourself. See
-  https://github.com/swagger-api/swagger-ui#how-to-run for advice on how to do
-  so.
+* You can run a local HTTP server and read-only Swagger UI by running
+  ``./scripts/swagger-http-server.py``, then opening
+  http://localhost:8000/. The UI loads the generated specification from
+  http://localhost:8000/api-docs.json. It loads its UI assets from the pinned
+  Swagger UI distribution on unpkg.com, so a browser internet connection is
+  required.
+
+The local Swagger UI has request execution disabled. To keep it that way, do
+not enable "Try it out" when using the documentation against a live service.
+
+Authorized security testing
+---------------------------
+
+Only test systems that you own or for which you have explicit, current
+authorization. Confirm the permitted hosts, accounts, test window, and
+techniques with the system owner before testing; use a non-production
+environment whenever possible. Treat this API specification as documentation,
+not permission to send requests.
+
+Keep review non-disruptive and within the approved scope. Do not use the
+documentation UI to execute requests against a live service, and do not run
+load, destructive, credential-collection, persistence, or data-extraction
+tests. Stop if testing affects another user's data or service availability,
+and report observations through the owner's approved security contact.
 
 .. _`Swagger`: http://swagger.io/
 

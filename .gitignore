@@ -6,6 +6,9 @@
 /scripts/continuserv/continuserv
 /scripts/speculator/speculator
 /scripts/swagger
+!/scripts/swagger/
+/scripts/swagger/*
+!/scripts/swagger/index.html
 /scripts/tmp
 /templating/out
 *.pyc
