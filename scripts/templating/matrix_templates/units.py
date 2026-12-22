@@ -120,6 +120,42 @@ class TypeTableRow(object):
     def __repr__(self):
         return "TypeTableRow[%s: %s]" % (self.key, self.desc)
 
+def resolve_git_link(path):
+    """Resolve Git's text-format link on checkouts where symlinks are unavailable."""
+    path = os.path.normpath(path)
+    current = path
+    suffix = []
+
+    while True:
+        if os.path.isfile(current):
+            try:
+                with open(current, "r", encoding="utf-8") as f:
+                    target = f.read().strip()
+            except (OSError, UnicodeDecodeError):
+                target = ""
+
+            if target and "\n" not in target:
+                resolved = os.path.normpath(os.path.join(os.path.dirname(current), target))
+                if os.path.isdir(resolved):
+                    return os.path.join(resolved, *suffix) if suffix else resolved
+
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        suffix.insert(0, os.path.basename(current))
+        current = parent
+
+    return path
+
+
+def safe_yaml_load(stream):
+    if hasattr(stream, "read"):
+        stream = stream.read()
+    try:
+        return yaml.load(stream, Loader=OrderedLoader)
+    except AttributeError:
+        return yaml.safe_load(stream)
+
 
 def resolve_references(path, schema):
     if isinstance(schema, dict):
@@ -127,8 +163,9 @@ def resolve_references(path, schema):
         if '$ref' in schema:
             value = schema['$ref']
             path = os.path.join(os.path.dirname(path), value)
+            path = resolve_git_link(path)
             with open(path, encoding="utf-8") as f:
-                ref = yaml.load(f, OrderedLoader)
+                ref = safe_yaml_load(f)
             result = resolve_references(path, ref)
             del schema['$ref']
         else:
@@ -697,7 +734,7 @@ class MatrixUnits(Units):
                     # strip .yaml
                     group_name = filename[:-5].replace("-", "_")
                     group_name = "%s_%s" % (group_name, suffix)
-                    api = yaml.load(f, OrderedLoader)
+                    api = safe_yaml_load(f)
                     api = resolve_references(filepath, api)
                     api["__meta"] = self._load_swagger_meta(
                         api, group_name
@@ -731,7 +768,7 @@ class MatrixUnits(Units):
                 # strip .yaml
                 group_name = re.sub(r"[^a-zA-Z0-9_]", "_", filename[:-5])
                 group_name = "%s_%s" % (prefix, group_name)
-                definition = yaml.load(f, OrderedLoader)
+                definition = safe_yaml_load(f)
                 definition = resolve_references(filepath, definition)
                 if 'type' not in definition:
                     continue
@@ -771,7 +808,7 @@ class MatrixUnits(Units):
             logger.info("Reading event schema: %s" % filepath)
 
             with open(filepath, encoding="utf-8") as f:
-                event_schema = yaml.load(f, OrderedLoader)
+                event_schema = safe_yaml_load(f)
                 event_schema = resolve_references(filepath, event_schema)
 
             schema_info = process_data_type(
@@ -863,7 +900,7 @@ class MatrixUnits(Units):
         logger.info("Reading %s" % filepath)
 
         with open(filepath, "r", encoding="utf-8") as f:
-            json_schema = yaml.load(f, OrderedLoader)
+            json_schema = safe_yaml_load(f)
 
         schema = {
             # one of "Message Event" or "State Event"
@@ -1072,7 +1109,7 @@ class MatrixUnits(Units):
 
     def load_spec_targets(self):
         with open(TARGETS, "r") as f:
-            return yaml.load(f.read())
+            return safe_yaml_load(f)
 
 
     def load_git_version(self):
